@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sciabaka · Le serate di dicembre</title>
+<meta name="theme-color" content="#f6f3eb">
+<style>
+  /* Palette e font presi da sciabaka.com */
+  :root {
+    --paper: #f6f3eb;
+    --surface: #f0f1e9;
+    --ink: #173e4a;
+    --blue: #246579;
+    --muted: #596d70;
+    --wave-1: #c5dcdb;
+    --wave-2: #89b4bf;
+    --wave-3: #447e91;
+    --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+    --ease-cover: cubic-bezier(.76, 0, .24, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--sans);
+    background: var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: .19em;
+    font-size: .68rem;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+
+  /* ---------- Sfondo desktop ---------- */
+  .backdrop {
+    position: fixed; inset: 0;
+    background: var(--bg, var(--paper));
+    transition: background-color .6s ease;
+  }
+  .backdrop::after { content: ""; position: absolute; inset: 0; background: rgb(23 62 74 / 12%); }
+
+  .app {
+    position: relative;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    overflow: hidden;
+    color: var(--fg, var(--ink));
+  }
+  @media (min-width: 560px) {
+    .app { height: min(100dvh - 48px, 900px); top: 50%; transform: translateY(-50%); border-radius: 16px; box-shadow: 0 24px 80px rgb(23 62 74 / 18%); }
+  }
+
+  /* ---------- Testata: logo e date, come l'header del sito ---------- */
+  .topbar {
+    position: absolute; z-index: 5; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(14px + env(safe-area-inset-top)) 18px 10px 20px;
+    pointer-events: none;
+  }
+  .topbar > * { pointer-events: auto; }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand img { width: 34px; height: auto; filter: var(--logo-filter, brightness(0)); opacity: .82; }
+  .brand span { font-family: var(--serif); font-size: 19px; letter-spacing: -.04em; }
+  .dates { display: flex; gap: 0; padding-left: 8px; border-left: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+  .dates button {
+    position: relative;
+    min-width: 31px; height: 36px;
+    font-size: 13px; letter-spacing: .04em;
+    opacity: .6;
+    transition: opacity .2s;
+  }
+  .dates button::after {
+    content: ""; position: absolute; left: 50%; bottom: 4px;
+    width: 14px; height: 1.5px; margin-left: -7px;
+    background: currentColor;
+    transform: scaleX(0); transition: transform .25s var(--ease-cover);
+  }
+  .dates button[aria-current="true"] { opacity: 1; }
+  .dates button[aria-current="true"]::after { transform: scaleX(1); }
+
+  /* ---------- Feed ---------- */
+  .feed {
+    height: 100%;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .feed::-webkit-scrollbar { display: none; }
+
+  .slide {
+    position: relative;
+    height: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: calc(84px + env(safe-area-inset-top)) 18px calc(92px + env(safe-area-inset-bottom)) 22px;
+  }
+
+  .head { position: relative; z-index: 1; }
+  .head .eyebrow { opacity: .75; }
+  .day {
+    font-family: var(--serif);
+    font-size: clamp(170px, 52vw, 250px);
+    line-height: .82;
+    letter-spacing: -.06em;
+    color: var(--accent);
+    margin-left: -.04em;
+    user-select: none;
+  }
+
+  /* video dell'evento: riempie tutta la scena, testi e bottoni in sovraimpressione */
+  .slide.has-video > .media {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    background: var(--bg);
+  }
+  /* velature scure in alto e in basso per leggere testata, testi e bottoni */
+  .slide.has-video::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to bottom, rgb(8 24 32 / 55%), transparent 20%),
+      linear-gradient(to top, rgb(8 24 32 / 92%), rgb(8 24 32 / 72%) 34%, rgb(8 24 32 / 30%) 52%, transparent 70%);
+    transition: opacity .35s ease;
+  }
+  .slide.has-video .sea-waves { display: none; }
+  .slide.has-video .foot { text-shadow: 0 1px 12px rgb(0 0 0 / 35%); }
+  .slide.has-video .act.primary .ico { color: var(--ink); }
+
+  /* modalità schermo intero: via l'interfaccia, si vede tutto il video */
+  .topbar, .hint, .foot { transition: opacity .35s ease; }
+  .app.clean .topbar, .app.clean .hint,
+  .app.clean .slide.is-active .foot,
+  .app.clean .slide.is-active::after { opacity: 0; pointer-events: none; }
+  .app.clean .slide.is-active > .media { object-fit: contain; cursor: pointer; }
+  .exit-clean {
+    position: absolute; z-index: 6;
+    top: calc(12px + env(safe-area-inset-top)); right: 12px;
+    width: 42px; height: 42px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgb(8 24 32 / 45%); color: #f6f3eb;
+    backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .35s ease;
+  }
+  .exit-clean svg { width: 20px; height: 20px; }
+  .app.clean .exit-clean { opacity: 1; pointer-events: auto; }
+
+  .art {
+    justify-self: end;
+    align-self: center;
+    width: min(190px, 46vw);
+    height: auto;
+    margin-top: -40px;
+    overflow: visible;
+    color: var(--fg);
+    opacity: .9;
+  }
+  .art .fill { fill: var(--accent); stroke: none; opacity: .55; }
+  .slide.is-active .art .float { animation: bob 3.2s ease-in-out infinite alternate; }
+  .slide.is-active .art .spin { animation: spin 6s linear infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes bob { to { transform: translateY(-6px); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .foot {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: end;
+  }
+  .info h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(30px, 8.6vw, 38px);
+    line-height: 1.06;
+    letter-spacing: -.035em;
+    margin-bottom: 12px;
+    text-wrap: balance;
+  }
+  .info .eyebrow { margin-bottom: 8px; opacity: .8; }
+  .desc {
+    font-size: .9375rem;
+    line-height: 1.6;
+    opacity: .85;
+    max-width: 31ch;
+  }
+
+  .actions { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .act { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; letter-spacing: .04em; }
+  .act .ico {
+    width: 50px; height: 50px; border-radius: 50%;
+    display: grid; place-items: center;
+    border: 1.5px solid currentColor;
+    transition: transform .18s ease, background-color .18s ease;
+  }
+  .act.primary .ico { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .act:active .ico { transform: scale(.92); }
+  .act svg { width: 22px; height: 22px; }
+
+  /* Onde del sito, una per slide */
+  .sea-waves {
+    position: absolute; left: 0; right: 0; bottom: -1px;
+    width: 100%; height: 70px;
+    pointer-events: none;
+  }
+  .sea-waves g { fill: var(--wave); }
+  .sea-waves .w1 { opacity: .35; }
+  .sea-waves .w2 { opacity: .6; }
+  .sea-waves .w3 { opacity: 1; }
+  .slide.is-active .sea-waves .w1 { animation: sea-drift 15s ease-in-out infinite alternate; }
+  .slide.is-active .sea-waves .w2 { animation: sea-drift 19s ease-in-out infinite alternate-reverse; }
+  .slide.is-active .sea-waves .w3 { animation: sea-drift 22s ease-in-out infinite alternate; }
+  @keyframes sea-drift { to { transform: translateX(-540px); } }
+
+  .hint {
+    position: absolute; z-index: 4;
+    left: 22px; bottom: calc(66px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; opacity: .7;
+    transition: opacity .4s;
+    pointer-events: none;
+  }
+  .hint svg { width: 14px; height: 14px; animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(-4px); } }
+  .hint.gone { opacity: 0; }
+
+  .toast {
+    position: absolute; z-index: 20; left: 50%; top: 70px;
+    transform: translate(-50%, -12px);
+    background: var(--ink); color: var(--paper);
+    padding: 10px 18px; border-radius: 4px;
+    font-size: 13px; letter-spacing: .02em;
+    white-space: nowrap;
+    opacity: 0; transition: opacity .25s, transform .25s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Intro: copertina come su sciabaka.com, poi la marea si alza ---------- */
+  .cover {
+    position: absolute; inset: 0; z-index: 30;
+    background: var(--paper);
+    color: var(--ink);
+    display: grid; place-items: center;
+    transition: transform 1.15s var(--ease-cover);
+    will-change: transform;
+    cursor: pointer;
+  }
+  .cover.lift { transform: translateY(calc(-100% - 60px)); pointer-events: none; }
+  .cover-edge { position: absolute; left: 0; right: 0; top: calc(100% - 1px); width: 100%; height: 56px; fill: var(--wave-3); }
+  .cover-inner {
+    display: flex; flex-direction: column; align-items: center;
+    margin-top: -10dvh;
+    text-align: center;
+  }
+  .cover-logo { width: min(260px, 66vw); height: auto; filter: brightness(0); opacity: .82; }
+  .cover .wordmark { font-family: var(--serif); font-size: 56px; letter-spacing: -.05em; line-height: 1; }
+  .cover-logo, .cover .wordmark { clip-path: inset(0 100% 0 0); }
+  .cover-rule { width: 96px; height: 1px; margin: 28px 0 18px; background: currentColor; opacity: .3; transform: scaleX(0); }
+  .cover-kicker { color: var(--muted); }
+  .cover-dates {
+    list-style: none;
+    display: flex; gap: 16px;
+    margin-top: 14px;
+    font-family: var(--serif); font-size: 24px; letter-spacing: -.02em;
+  }
+  .cover-kicker, .cover-dates li, .cover-tap { opacity: 0; transform: translateY(8px); }
+  .cover-tap {
+    position: absolute; left: 0; right: 0;
+    bottom: calc(132px + env(safe-area-inset-bottom));
+    text-align: center;
+    color: var(--muted);
+  }
+  .cover .sea-waves { height: 110px; transform: translateY(100%); }
+  .cover .sea-waves g:nth-child(1) { fill: var(--wave-1); opacity: 1; animation: sea-drift 15s ease-in-out infinite alternate; }
+  .cover .sea-waves g:nth-child(2) { fill: var(--wave-2); opacity: 1; animation: sea-drift 19s ease-in-out infinite alternate-reverse; }
+  .cover .sea-waves g:nth-child(3) { fill: var(--wave-3); opacity: 1; animation: sea-drift 22s ease-in-out infinite alternate; }
+
+  /* sequenza: il logo si disegna, la riga si stende, compaiono le date, sale la marea */
+  .cover.play .cover-logo, .cover.play .wordmark { animation: draw 1.5s var(--ease-cover) .2s forwards; }
+  .cover.play .cover-rule  { animation: grow .9s var(--ease-cover) 1.25s forwards; }
+  .cover.play .cover-kicker { animation: rise .8s ease-out 1.5s forwards; }
+  .cover.play .cover-dates li { animation: rise .8s ease-out forwards; animation-delay: calc(1.75s + var(--i) * .1s); }
+  .cover.play .cover-tap { animation: rise .8s ease-out 2.6s forwards; }
+  .cover.play .sea-waves { animation: tide 1.8s var(--ease-cover) .3s forwards; }
+
+  /* tocco natalizio: festone di luci e neve leggera */
+  .garland { position: absolute; top: env(safe-area-inset-top); left: 0; width: 100%; height: auto; overflow: visible; }
+  .garland .wire { fill: none; stroke: var(--ink); stroke-width: 1.1; opacity: .5; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .garland .cap { stroke: var(--ink); stroke-width: 1.1; stroke-linecap: round; opacity: .6; }
+  .garland .core { fill: var(--c); }
+  .garland .glow { fill: var(--c); opacity: 0; }
+  .bulb { opacity: 0; }
+  .cover.play .garland .wire { animation: wire 1.8s var(--ease-cover) .1s forwards; }
+  .cover.play .bulb { animation: light .6s ease-out forwards; animation-delay: calc(1.2s + var(--i) * .07s); }
+  .cover.play .garland .glow { animation: twinkle 2.8s ease-in-out infinite alternate; animation-delay: calc(1.6s + var(--d)); }
+  @keyframes wire { to { stroke-dashoffset: 0; } }
+  @keyframes light { to { opacity: 1; } }
+  @keyframes twinkle { from { opacity: .08; } to { opacity: .5; } }
+
+  .snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; }
+  .cover.play .snow { animation: rise 2s ease-out .9s forwards; }
+  .flake {
+    position: absolute; top: -8px;
+    border-radius: 50%;
+    background: var(--wave-2);
+    animation: fall linear infinite;
+  }
+  @keyframes fall { to { transform: translate(var(--dx), calc(100dvh + 16px)); } }
+  @keyframes draw { to { clip-path: inset(0 0 0 0); } }
+  @keyframes grow { to { transform: scaleX(1); } }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  @keyframes tide { to { transform: none; } }
+
+  /* ---------- Modulo di prenotazione ---------- */
+  .book {
+    position: fixed; inset: auto 0 0 0;
+    width: 100%; max-width: 480px; max-height: 92dvh;
+    margin: 0 auto;
+    border: 0; border-radius: 16px 16px 0 0;
+    background: var(--paper); color: var(--ink);
+    padding: 26px 22px calc(22px + env(safe-area-inset-bottom));
+    box-shadow: 0 24px 80px rgb(23 62 74 / 18%);
+    overflow-y: auto;
+  }
+  .book[open] { animation: sheet-up .5s cubic-bezier(.22, 1, .36, 1); }
+  .book::backdrop { background: rgb(23 62 74 / 45%); }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @media (min-width: 560px) {
+    .book { inset: 0; margin: auto; height: fit-content; border-radius: 16px; }
+    .book[open] { animation: fade-up .35s cubic-bezier(.22, 1, .36, 1); }
+    @keyframes fade-up { from { opacity: 0; transform: translateY(16px); } }
+  }
+  .book-head { position: relative; padding-right: 44px; margin-bottom: 26px; }
+  .book-head .eyebrow { color: var(--muted); margin-bottom: 6px; }
+  .book-head h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.1; letter-spacing: -.035em; }
+  .book-close {
+    position: absolute; top: -6px; right: -6px;
+    width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center;
+  }
+  .book-close svg { width: 22px; height: 22px; }
+  .field { display: block; margin-bottom: 22px; }
+  .field-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field textarea {
+    width: 100%;
+    font: inherit; font-size: 17px; color: var(--ink);
+    background: transparent;
+    border: 0; border-bottom: 1px solid #c9d1cc;
+    border-radius: 0;
+    padding: 6px 0 8px;
+    resize: none;
+    transition: border-color .18s;
+  }
+  .field input:focus, .field textarea:focus { outline: none; border-bottom-color: var(--ink); }
+  .field input::placeholder, .field textarea::placeholder { color: #9aa8a8; }
+  .field [aria-invalid="true"], .field [aria-invalid="true"]:focus { border-bottom-color: #a33a2a; }
+  .stepper { display: flex; align-items: center; gap: 18px; }
+  .stepper button {
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 1.5px solid currentColor;
+    font-size: 20px; line-height: 1;
+  }
+  .stepper button:disabled { opacity: .3; cursor: default; }
+  .stepper output { font-family: var(--serif); font-size: 32px; min-width: 2ch; text-align: center; }
+  .err { color: #a33a2a; font-size: 14px; min-height: 1.4em; margin: -8px 0 10px; }
+  .book-send {
+    width: 100%; height: 54px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: var(--ink); color: var(--paper);
+    border-radius: 4px;
+    font-size: 16px; letter-spacing: .02em;
+  }
+  .book-send svg { width: 20px; height: 20px; }
+  .book-note { font-size: 13px; color: var(--muted); text-align: center; margin-top: 12px; line-height: 1.5; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide.is-active .art *, .slide.is-active .sea-waves g, .hint svg { animation: none !important; }
+    .book[open] { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop" id="backdrop"></div>
+
+<main class="app" id="app">
+  <header class="topbar">
+    <a class="brand" href="https://sciabaka.com" aria-label="Sciabaka, vai al sito">
+      <img src="https://sciabaka.com/api/v1/template-assets/524e0f7e-a3ea-4781-85cf-b150f98d890e/assets/sciabaka-fish.webp" alt="" onerror="this.remove()">
+      <span>sciabaka</span>
+    </a>
+    <nav class="dates" id="dates" aria-label="Vai alla data"></nav>
+  </header>
+
+  <div class="feed" id="feed" tabindex="-1"></div>
+
+  <div class="hint" id="hint" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M6 10l6-6 6 6"/></svg>
+    Scorri verso l'alto
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="exit-clean" id="exitClean" aria-label="Esci dallo schermo intero">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+  </button>
+
+  <div class="cover" id="cover" role="button" tabindex="0" aria-label="Sciabaka, Natale sul molo: le serate di dicembre. Tocca per entrare">
+    <div class="snow" id="snow" aria-hidden="true"></div>
+    <svg class="garland" viewBox="0 0 380 110" aria-hidden="true">
+      <defs><filter id="bulbGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+      <path class="wire" id="garlandWire" pathLength="1" d="M-12 4 Q95 96 190 20 Q285 96 392 4"/>
+      <g id="bulbs"></g>
+    </svg>
+    <div class="cover-inner" aria-hidden="true">
+      <img class="cover-logo" src="https://sciabaka.com/api/v1/template-assets/524e0f7e-a3ea-4781-85cf-b150f98d890e/assets/sciabaka-logo-cover.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'wordmark',textContent:'sciabaka'}))">
+      <span class="cover-rule"></span>
+      <p class="eyebrow cover-kicker">Natale sul molo</p>
+      <ol class="cover-dates" id="coverDates"></ol>
+    </div>
+    <p class="eyebrow cover-tap" aria-hidden="true">Tocca o scorri per entrare</p>
+    <svg class="sea-waves" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true"><g><path d="M-720 130 Q-360 20 0 100 T720 100 T1440 100 T2160 100 V300 H-720Z"/></g><g><path d="M-720 170 Q-360 70 0 150 T720 150 T1440 150 T2160 150 V300 H-720Z"/></g><g><path d="M-720 205 Q-360 120 0 200 T720 200 T1440 200 T2160 200 V300 H-720Z"/></g></svg>
+    <svg class="cover-edge" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 H1440 V18 Q1260 52 1080 34 T720 30 T360 34 T0 22 Z"/></svg>
+  </div>
+</main>
+
+<dialog class="book" id="book" aria-labelledby="bookTitle">
+  <form id="bookForm" novalidate>
+    <div class="book-head">
+      <p class="eyebrow" id="bookWhen"></p>
+      <h2 id="bookTitle"></h2>
+      <button type="button" class="book-close" id="bookClose" aria-label="Chiudi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <label class="field">
+      <span class="field-label">Nome e cognome</span>
+      <input name="nome" autocomplete="name" required placeholder="Il nome per la prenotazione">
+    </label>
+
+    <div class="field">
+      <span class="field-label" id="pplLabel">Persone</span>
+      <div class="stepper" role="group" aria-labelledby="pplLabel">
+        <button type="button" data-step="-1" aria-label="Una persona in meno">&minus;</button>
+        <output id="ppl" aria-live="polite">2</output>
+        <button type="button" data-step="1" aria-label="Una persona in più">+</button>
+      </div>
+    </div>
+
+    <label class="field">
+      <span class="field-label">Note, se servono</span>
+      <textarea name="note" rows="2" placeholder="Allergie, seggiolone, un tavolo vicino al mare"></textarea>
+    </label>
+
+    <p class="err" id="bookErr" role="alert"></p>
+    <button class="book-send" type="submit">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1.1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+      Invia su WhatsApp
+    </button>
+    <p class="book-note">Si apre WhatsApp con il messaggio già scritto. Controlla e premi invia: ti rispondiamo per confermare.</p>
+  </form>
+</dialog>
+
+<script>
+/* ============================================================
+   MODIFICA QUI: contatti ed eventi
+   ============================================================ */
+const LOCALE = {
+  nome: "Sciabaka",
+  whatsapp: "390000000000",           // numero WhatsApp per le prenotazioni: prefisso 39 + numero, solo cifre
+  indirizzo: "Via Esempio 1, Città",
+};
+
+/* Temi: tutti nei colori di sciabaka.com */
+const TEMI = {
+  carta:   { bg: "#f6f3eb", fg: "#173e4a", accent: "#89b4bf", wave: "#89b4bf" },
+  mare:    { bg: "#246579", fg: "#f6f3eb", accent: "#447e91", wave: "#c5dcdb" },
+  schiuma: { bg: "#c5dcdb", fg: "#173e4a", accent: "#f6f3eb", wave: "#447e91" },
+  onda:    { bg: "#447e91", fg: "#f6f3eb", accent: "#89b4bf", wave: "#173e4a" },
+  notte:   { bg: "#173e4a", fg: "#f6f3eb", accent: "#246579", wave: "#89b4bf" },
+  menu:    { bg: "#425d81", fg: "#f6f3eb", accent: "#89b4bf", wave: "#89b4bf" }, // blu del video del menù
+  locandina: { bg: "#fefaf5", fg: "#f6f3eb", accent: "#c5dcdb", wave: "#89b4bf" }, // stesso crema dei video/locandine
+};
+
+/* Illustrazioni a linea, nello stile dei disegni del sito */
+const ART = {
+  libro: `<path d="M40 74 Q80 58 120 76 Q160 58 200 74 V170 Q160 154 120 172 Q80 154 40 170 Z M120 76 V172"/>
+          <path d="M58 96 Q80 89 104 98 M58 114 Q80 107 104 116 M58 132 Q78 126 96 133 M136 98 Q160 89 182 96 M136 116 Q160 107 182 114"/>
+          <g class="float"><path d="M160 46 l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 z"/><circle cx="196" cy="36" r="2.5"/><circle cx="58" cy="44" r="2"/></g>`,
+  cocktail: `<path d="M52 48h136l-68 78L52 48z M120 126v57 M84 188h72 M151 75l43-50"/>
+          <path class="fill" d="M70 67h100l-50 57z"/><circle cx="182" cy="38" r="15"/>
+          <g class="float"><path d="M28 108 v-34 l22 -7 v34"/><ellipse cx="22" cy="108" rx="6" ry="5"/><ellipse cx="44" cy="101" rx="6" ry="5"/></g>`,
+  tazza: `<path d="M62 104 h96 v34 a38 38 0 0 1 -38 38 h-20 a38 38 0 0 1 -38 -38 z M158 116 h12 a15 15 0 0 1 0 30 h-14 M46 194 h128"/>
+          <path class="fill" d="M66 110 h88 v20 h-88z"/>
+          <g class="float"><path d="M94 88 q-9 -11 0 -22 q9 -11 0 -22 M124 88 q-9 -11 0 -22 q9 -11 0 -22"/></g>
+          <path d="M190 52 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 z"/>`,
+  vinile: `<g class="spin"><circle cx="112" cy="118" r="72"/><circle cx="112" cy="118" r="54" stroke-dasharray="2 7"/><circle class="fill" cx="112" cy="118" r="22"/><circle cx="112" cy="118" r="22"/><circle cx="112" cy="118" r="3"/><path d="M96 64 a58 58 0 0 1 40 6"/></g>
+          <path d="M206 34 v30 l-34 70 M164 128 l14 10 l6 -12"/><circle cx="206" cy="30" r="7"/>`,
+  microfono: `<path d="M104 34 a16 16 0 0 1 32 0 v38 a16 16 0 0 1 -32 0 z"/>
+          <path class="fill" d="M107 34 a13 13 0 0 1 26 0 v14 h-26 z"/>
+          <path d="M104 50 h32 M90 70 a30 30 0 0 0 60 0 M120 100 v78 M92 182 h56"/>
+          <g class="float"><path d="M168 96 v-34 l22 -7 v34"/><ellipse cx="162" cy="96" rx="6" ry="5"/><ellipse cx="184" cy="89" rx="6" ry="5"/>
+          <path d="M60 70 v-26"/><ellipse cx="54" cy="70" rx="6" ry="5"/><path d="M60 44 q10 4 12 14"/></g>`,
+  calici: `<path d="M74 52 h30 l-4 58 q-11 12 -22 0 z M89 116 v58 M72 180 h34"/>
+          <path d="M136 52 h30 l-4 58 q-11 12 -22 0 z M151 116 v58 M134 180 h34"/>
+          <path class="fill" d="M77 74 h24 l-2 34 q-10 9 -20 0 z M139 74 h24 l-2 34 q-10 9 -20 0 z"/>
+          <g class="float"><path d="M120 34 v-16 M100 38 l-8 -12 M140 38 l8 -12"/><circle cx="62" cy="30" r="2.5"/><circle cx="182" cy="26" r="2.5"/><path d="M196 66 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 z"/></g>`,
+};
+
+const EVENTI = [
+  {
+    giorno: 18, ora: "20:30", tema: "carta", art: "libro",
+    titolo: "Cena di Natale con cantastorie",
+    descrizione: "Una cena lunga, tutti a tavola, mentre il cantastorie racconta storie d'inverno tra una portata e l'altra.",
+  },
+  {
+    giorno: 20, ora: "18:00", tema: "mare", art: "cocktail",
+    titolo: "Aperitivo con dj set",
+    descrizione: "Il tramonto sull'acqua, cocktail, tapas di mare e musica fino a sera.",
+  },
+  {
+    giorno: 24, ora: "12:00", tema: "locandina", art: "tazza",
+    video: "assets/brunch-24.mp4",      // locandina animata al posto di numero e disegno
+    titolo: "Brunch di Natale",
+    descrizione: "La vigilia comincia sul molo: dolce e salato, caffè lungo e il dj set di Antonio Catalano.",
+  },
+  {
+    giorno: 26, ora: "22:00", tema: "onda", art: "vinile",
+    titolo: "Dj set di Natale",
+    descrizione: "Santo Stefano si balla. Si smaltisce il pranzo di ieri fino a tardi.",
+  },
+  {
+    giorno: 27, ora: "18:00", tema: "carta", art: "microfono",
+    titolo: "Aperitivo con musica live",
+    descrizione: "L'ultima domenica dell'anno, con musica dal vivo, cocktail e tapas di mare mentre sull'acqua si fa sera.",
+  },
+  {
+    giorno: 31, ora: "20:30", tema: "menu", art: "calici",
+    video: "assets/cenone-31.mp4",      // il menù del cenone
+    titolo: "Cenone di Capodanno",
+    descrizione: "Sei portate di mare, dal benvenuto al cotechino del buon auspicio, poi il brindisi di mezzanotte sul molo. Posti limitati.",
+  },
+];
+/* ============================================================ */
+
+const ANNO = 2026, MESE = 11; // dicembre (0-based)
+const GIORNI = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
+const wd = d => GIORNI[new Date(ANNO, MESE, d).getDay()];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const isLight = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8 & 255) * 587) + (n & 255) * 114) / 1000 > 150; };
+
+const WAVES = `<svg class="sea-waves" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
+  <g class="w1"><path d="M-720 130 Q-360 20 0 100 T720 100 T1440 100 T2160 100 V300 H-720Z"/></g>
+  <g class="w2"><path d="M-720 170 Q-360 70 0 150 T720 150 T1440 150 T2160 150 V300 H-720Z"/></g>
+  <g class="w3"><path d="M-720 205 Q-360 120 0 200 T720 200 T1440 200 T2160 200 V300 H-720Z"/></g></svg>`;
+
+const icons = {
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
+  zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg>',
+};
+
+const feed = document.getElementById("feed");
+const datesNav = document.getElementById("dates");
+const backdrop = document.getElementById("backdrop");
+const app = document.getElementById("app");
+
+/* --- costruzione slide --- */
+EVENTI.forEach((e, i) => {
+  const t = TEMI[e.tema];
+  const s = document.createElement("section");
+  s.className = e.video ? "slide has-video" : "slide";
+  s.id = "giorno-" + e.giorno;
+  s.dataset.i = i;
+  s.setAttribute("aria-label", `${e.titolo}, ${wd(e.giorno)} ${e.giorno} dicembre`);
+  for (const k of ["bg", "fg", "accent", "wave"]) s.style.setProperty("--" + k, t[k]);
+  s.innerHTML = `
+    ${e.video ? `
+    <video class="media" src="${e.video}" muted loop playsinline preload="auto" aria-hidden="true"></video>
+    <div></div><div></div>` : `
+    <div class="head" aria-hidden="true">
+      <p class="eyebrow">${wd(e.giorno)}</p>
+      <div class="day">${e.giorno}</div>
+    </div>
+    <svg class="art" viewBox="0 0 240 220" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ART[e.art]}</svg>`}
+    <div class="foot">
+      <div class="info">
+        <p class="eyebrow">${wd(e.giorno)} ${e.giorno} dicembre, ore ${e.ora}</p>
+        <h2>${e.titolo}</h2>
+        <p class="desc">${e.descrizione}</p>
+      </div>
+      <div class="actions">
+        <button class="act primary" data-book="${i}"><span class="ico">${icons.book}</span>Prenota</button>
+        <button class="act" data-share="${i}"><span class="ico">${icons.share}</span>Condividi</button>
+        <button class="act" data-ics="${i}"><span class="ico">${icons.cal}</span>Salva</button>
+        ${e.video ? `<button class="act" data-clean aria-label="Guarda il video a schermo intero"><span class="ico">${icons.zoom}</span>Guarda</button>` : ""}
+      </div>
+    </div>
+    ${WAVES}`;
+  feed.appendChild(s);
+
+  const b = document.createElement("button");
+  b.textContent = e.giorno;
+  b.setAttribute("aria-label", `${wd(e.giorno)} ${e.giorno}: ${e.titolo}`);
+  b.addEventListener("click", () => goTo(i));
+  datesNav.appendChild(b);
+});
+
+const slides = [...feed.querySelectorAll(".slide")];
+const dateBtns = [...datesNav.children];
+let current = 0;
+
+function setActive(i) {
+  if (i !== current) exitClean();
+  current = i;
+  const t = TEMI[EVENTI[i].tema];
+  slides.forEach((s, j) => s.classList.toggle("is-active", j === i));
+  slides.forEach((s, j) => {
+    const v = s.querySelector("video");
+    if (!v) return;
+    if (j === i && !matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
+    else v.pause();
+  });
+  dateBtns.forEach((b, j) => b.setAttribute("aria-current", j === i ? "true" : "false"));
+  app.style.setProperty("--fg", t.fg);
+  app.style.setProperty("--logo-filter", isLight(t.fg) ? "brightness(0) invert(1)" : "brightness(0)");
+  backdrop.style.setProperty("--bg", t.bg);
+  document.querySelector('meta[name="theme-color"]').content = t.bg;
+  if (i > 0) document.getElementById("hint").classList.add("gone");
+}
+
+function goTo(i) {
+  i = Math.max(0, Math.min(slides.length - 1, i));
+  slides[i].scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => { if (en.isIntersecting) setActive(+en.target.dataset.i); });
+}, { root: feed, threshold: 0.6 });
+slides.forEach(s => io.observe(s));
+setActive(0);
+
+document.addEventListener("keydown", ev => {
+  if (book.open) return;
+  if (app.classList.contains("clean")) { if (ev.key === "Escape") exitClean(); return; }
+  if (!introDone) {
+    if (["ArrowDown","PageDown"," ","Enter"].includes(ev.key)) { ev.preventDefault(); finishIntro(); }
+    return;
+  }
+  if (["ArrowDown","PageDown"," "].includes(ev.key)) { ev.preventDefault(); goTo(current + 1); }
+  if (["ArrowUp","PageUp"].includes(ev.key)) { ev.preventDefault(); goTo(current - 1); }
+});
+
+/* --- condividi / salva in calendario --- */
+const toastEl = document.getElementById("toast");
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+}
+
+/* --- prenotazione: modulo e messaggio WhatsApp --- */
+const book = document.getElementById("book");
+const bookForm = document.getElementById("bookForm");
+const bookErr = document.getElementById("bookErr");
+const pplOut = document.getElementById("ppl");
+const PPL_MIN = 1, PPL_MAX = 20;
+let bookingIndex = 0, persone = 2;
+
+function setPersone(n) {
+  persone = Math.max(PPL_MIN, Math.min(PPL_MAX, n));
+  pplOut.textContent = persone;
+  bookForm.querySelector('[data-step="-1"]').disabled = persone === PPL_MIN;
+  bookForm.querySelector('[data-step="1"]').disabled = persone === PPL_MAX;
+}
+
+function openBooking(i) {
+  bookingIndex = i;
+  const e = EVENTI[i];
+  document.getElementById("bookWhen").textContent = `${wd(e.giorno)} ${e.giorno} dicembre, ore ${e.ora}`;
+  document.getElementById("bookTitle").textContent = e.titolo;
+  bookErr.textContent = "";
+  bookForm.nome.removeAttribute("aria-invalid");
+  setPersone(persone);
+  book.showModal();
+  if (!bookForm.nome.value) bookForm.nome.focus();
+}
+
+bookForm.addEventListener("click", ev => {
+  const step = ev.target.closest("[data-step]");
+  if (step) setPersone(persone + +step.dataset.step);
+});
+bookForm.nome.addEventListener("input", () => { bookForm.nome.removeAttribute("aria-invalid"); bookErr.textContent = ""; });
+document.getElementById("bookClose").addEventListener("click", () => book.close());
+book.addEventListener("click", ev => { if (ev.target === book) book.close(); }); // tocco fuori dal modulo
+
+bookForm.addEventListener("submit", ev => {
+  ev.preventDefault();
+  const nome = bookForm.nome.value.trim();
+  const note = bookForm.note.value.trim();
+  if (!nome) {
+    bookErr.textContent = "Scrivi il tuo nome per la prenotazione.";
+    bookForm.nome.setAttribute("aria-invalid", "true");
+    bookForm.nome.focus();
+    return;
+  }
+  const e = EVENTI[bookingIndex];
+  const righe = [
+    `Ciao ${LOCALE.nome}, vorrei prenotare un tavolo.`,
+    ``,
+    `Serata: ${e.titolo}`,
+    `Data: ${cap(wd(e.giorno))} ${e.giorno} dicembre, ore ${e.ora}`,
+    `Persone: ${persone}`,
+    `Nome: ${nome}`,
+  ];
+  if (note) righe.push(`Note: ${note}`);
+  const a = document.createElement("a");
+  a.href = `https://wa.me/${LOCALE.whatsapp}?text=${encodeURIComponent(righe.join("\n"))}`;
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.click();
+  book.close();
+  toast("Ora premi invia su WhatsApp");
+});
+
+/* --- schermo intero: nasconde l'interfaccia e mostra tutto il video --- */
+function enterClean() {
+  app.classList.add("clean");
+  if (app.requestFullscreen && !document.fullscreenElement) app.requestFullscreen().catch(() => {});
+}
+function exitClean() {
+  if (!app.classList.contains("clean")) return;
+  app.classList.remove("clean");
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.getElementById("exitClean").addEventListener("click", exitClean);
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) exitClean(); });
+
+feed.addEventListener("click", async ev => {
+  if (app.classList.contains("clean")) { exitClean(); return; } // tocco sul video: torna all'interfaccia
+  if (ev.target.closest("[data-clean]")) { enterClean(); return; }
+  const bk = ev.target.closest("[data-book]");
+  if (bk) { openBooking(+bk.dataset.book); return; }
+  const sh = ev.target.closest("[data-share]");
+  const ic = ev.target.closest("[data-ics]");
+  if (sh) {
+    const e = EVENTI[sh.dataset.share];
+    const url = location.href.split("#")[0] + "#giorno-" + e.giorno;
+    const text = `${e.titolo}, ${wd(e.giorno)} ${e.giorno} dicembre alle ${e.ora} da ${LOCALE.nome}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: e.titolo, text, url }); } catch {}
+    } else {
+      try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("Link copiato"); }
+      catch { toast("Copia non riuscita: tieni premuto sul link"); }
+    }
+  }
+  if (ic) {
+    const e = EVENTI[ic.dataset.ics];
+    const [h, m] = e.ora.split(":");
+    const pad = n => String(n).padStart(2, "0");
+    const day = `${ANNO}${pad(MESE + 1)}${pad(e.giorno)}`;
+    const ics = [
+      "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//sciabaka//serate//IT","BEGIN:VEVENT",
+      `UID:${day}T${h}${m}@sciabaka`,
+      `DTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").split(".")[0]}Z`,
+      `DTSTART:${day}T${h}${m}00`, `DTEND:${day}T${pad(Math.min(+h + 3, 23))}${m}00`,
+      `SUMMARY:${e.titolo} - ${LOCALE.nome}`,
+      `DESCRIPTION:${e.descrizione}`,
+      `LOCATION:${LOCALE.indirizzo}`,
+      "END:VEVENT","END:VCALENDAR"
+    ].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    a.download = `sciabaka-${e.giorno}-dicembre.ics`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("Evento salvato");
+  }
+});
+
+/* --- intro: il logo si disegna, compaiono le date, sale la marea; poi la copertina si alza --- */
+const cover = document.getElementById("cover");
+let introDone = false;
+let liftTimer;
+
+function finishIntro() {
+  if (introDone) return;
+  introDone = true;
+  clearTimeout(liftTimer);
+  cover.classList.add("lift");
+  cover.addEventListener("transitionend", ev => { if (ev.target === cover) cover.remove(); });
+  feed.focus({ preventScroll: true });
+}
+
+function skipIntro() {
+  introDone = true;
+  cover.remove();
+}
+
+function runIntro() {
+  const target = slides.findIndex(s => "#" + s.id === location.hash);
+  if (target > -1) { skipIntro(); slides[target].scrollIntoView(); return; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { skipIntro(); return; }
+
+  hangLights();
+  letItSnow();
+  document.getElementById("coverDates").innerHTML =
+    EVENTI.map((e, i) => `<li style="--i:${i}">${e.giorno}</li>`).join("");
+  requestAnimationFrame(() => cover.classList.add("play"));
+  liftTimer = setTimeout(finishIntro, 5200);
+}
+
+/* luci del festone, distribuite lungo il filo */
+function hangLights() {
+  const wire = document.getElementById("garlandWire");
+  const NS = "http://www.w3.org/2000/svg";
+  const colori = ["#D9A441", "#B5473A", "#447e91"];
+  const tot = wire.getTotalLength();
+  const n = 17;
+  let html = "";
+  for (let k = 1; k <= n; k++) {
+    const p = wire.getPointAtLength(tot * k / (n + 1));
+    const c = colori[k % 3];
+    const d = (Math.random() * 2.4).toFixed(2) + "s";
+    html += `<g class="bulb" style="--i:${k};--c:${c};--d:${d}">
+      <circle class="glow" cx="${p.x}" cy="${p.y + 9}" r="7" filter="url(#bulbGlow)"/>
+      <line class="cap" x1="${p.x}" y1="${p.y}" x2="${p.x}" y2="${p.y + 4}"/>
+      <ellipse class="core" cx="${p.x}" cy="${p.y + 9}" rx="2.8" ry="4"/></g>`;
+  }
+  document.getElementById("bulbs").innerHTML = html;
+}
+
+/* neve leggera */
+function letItSnow() {
+  const snow = document.getElementById("snow");
+  let html = "";
+  for (let k = 0; k < 42; k++) {
+    const size = (1.5 + Math.random() * 3.5).toFixed(1);
+    const dur = (9 + Math.random() * 9).toFixed(1);
+    html += `<span class="flake" style="left:${(Math.random() * 100).toFixed(1)}%;width:${size}px;height:${size}px;` +
+      `opacity:${(.35 + Math.random() * .5).toFixed(2)};--dx:${(Math.random() * 60 - 30).toFixed(0)}px;` +
+      `animation-duration:${dur}s;animation-delay:-${(Math.random() * dur).toFixed(1)}s"></span>`;
+  }
+  snow.innerHTML = html;
+}
+
+/* come su sciabaka.com: si entra toccando o scorrendo verso l'alto */
+cover.addEventListener("click", finishIntro);
+cover.addEventListener("wheel", ev => { if (ev.deltaY > 0) finishIntro(); }, { passive: true });
+let touchY = 0;
+cover.addEventListener("touchstart", ev => { touchY = ev.touches[0].clientY; }, { passive: true });
+cover.addEventListener("touchmove", ev => { if (touchY - ev.touches[0].clientY > 24) finishIntro(); }, { passive: true });
+
+runIntro();
+</script>
+</body>
+</html>
