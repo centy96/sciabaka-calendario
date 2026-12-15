@@ -593,12 +593,14 @@ const EVENTI = [
   {
     giorno: 18, ora: "20:30", tema: "cena", art: "libro",
     immagine: "assets/cena-18-v2.gif",        // locandina animata della Christmas Dinner
+    storia: "assets/storie/sciabaka-18-dicembre.mp4", // la GIF come video, per le storie Instagram
     titolo: "Cena di Natale con cantastorie",
     descrizione: "Una cena lunga, tutti a tavola, mentre il cantastorie racconta storie d'inverno tra una portata e l'altra.",
   },
   {
     giorno: 20, ora: "18:00", tema: "aperitivo", art: "cocktail",
     immagine: "assets/aperitivo-20.gif", // locandina al posto di numero e disegno
+    storia: "assets/storie/sciabaka-20-dicembre.mp4",
     allinea: "left",                       // lato da tenere se lo schermo è più stretto: left, center, right
     titolo: "Aperitivo con dj set",
     descrizione: "Il dj set di Elaay al Porto delle Grazie: cocktail, tapas di mare e musica mentre sull'acqua scende la sera.",
@@ -617,6 +619,7 @@ const EVENTI = [
   {
     giorno: 27, ora: "18:00", tema: "aperitivo", art: "microfono",
     immagine: "assets/live-27.gif",
+    storia: "assets/storie/sciabaka-27-dicembre.mp4",
     allinea: "left",
     titolo: "Aperitivo con musica live",
     descrizione: "L'ultima domenica dell'anno, con musica dal vivo, cocktail e tapas di mare mentre sull'acqua si fa sera.",
@@ -645,7 +648,6 @@ const icons = {
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
   zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
-  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg>',
 };
 
 const feed = document.getElementById("feed");
@@ -683,7 +685,6 @@ EVENTI.forEach((e, i) => {
       <div class="actions">
         <button class="act primary" data-book="${i}"><span class="ico">${icons.book}</span>Prenota</button>
         <button class="act" data-share="${i}"><span class="ico">${icons.share}</span>Condividi</button>
-        <button class="act" data-ics="${i}"><span class="ico">${icons.cal}</span>Salva</button>
         ${media ? `<button class="act" data-clean aria-label="Guarda la locandina a schermo intero"><span class="ico">${icons.zoom}</span>Guarda</button>` : ""}
       </div>
     </div>
@@ -894,41 +895,51 @@ feed.addEventListener("click", async ev => {
   const bk = ev.target.closest("[data-book]");
   if (bk) { openBooking(+bk.dataset.book); return; }
   const sh = ev.target.closest("[data-share]");
-  const ic = ev.target.closest("[data-ics]");
-  if (sh) {
-    const e = EVENTI[sh.dataset.share];
-    const url = location.href.split("#")[0] + "#giorno-" + e.giorno;
-    const text = `${e.titolo}, ${wd(e.giorno)} ${e.giorno} dicembre alle ${e.ora} da ${LOCALE.nome}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: e.titolo, text, url }); } catch {}
-    } else {
-      try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("Link copiato"); }
-      catch { toast("Copia non riuscita: tieni premuto sul link"); }
-    }
-  }
-  if (ic) {
-    const e = EVENTI[ic.dataset.ics];
-    const [h, m] = e.ora.split(":");
-    const pad = n => String(n).padStart(2, "0");
-    const day = `${ANNO}${pad(MESE + 1)}${pad(e.giorno)}`;
-    const ics = [
-      "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//sciabaka//serate//IT","BEGIN:VEVENT",
-      `UID:${day}T${h}${m}@sciabaka`,
-      `DTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").split(".")[0]}Z`,
-      `DTSTART:${day}T${h}${m}00`, `DTEND:${day}T${pad(Math.min(+h + 3, 23))}${m}00`,
-      `SUMMARY:${e.titolo} - ${LOCALE.nome}`,
-      `DESCRIPTION:${e.descrizione}`,
-      `LOCATION:${LOCALE.indirizzo}`,
-      "END:VEVENT","END:VCALENDAR"
-    ].join("\r\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-    a.download = `sciabaka-${e.giorno}-dicembre.ics`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    toast("Evento salvato");
-  }
+  if (sh) shareEvent(+sh.dataset.share);
 });
+
+/* --- Condividi: passa la locandina (video) al menu di condivisione del telefono,
+       da lì si sceglie Instagram e poi "Storia". Senza locandina, o dal computer, si condivide il link. --- */
+const shareFiles = {}; // file già scaricati, pronti per un secondo tocco
+async function loadShareFile(e) {
+  const src = e.storia || e.video || e.immagine;
+  if (!src) return null;
+  if (shareFiles[src]) return shareFiles[src];
+  const res = await fetch(src);
+  if (!res.ok) throw new Error("download");
+  const blob = await res.blob();
+  const ext = src.split(".").pop();
+  const file = new File([blob], `sciabaka-${e.giorno}-dicembre.${ext}`, { type: blob.type || (ext === "mp4" ? "video/mp4" : "image/" + ext) });
+  return (shareFiles[src] = file);
+}
+async function shareLink(e) {
+  const url = location.href.split("#")[0] + "#giorno-" + e.giorno;
+  const text = `${e.titolo}, ${wd(e.giorno)} ${e.giorno} dicembre alle ${e.ora} da ${LOCALE.nome}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: e.titolo, text, url }); } catch {}
+  } else {
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("Link copiato"); }
+    catch { toast("Copia non riuscita: tieni premuto sul link"); }
+  }
+}
+async function shareEvent(i) {
+  const e = EVENTI[i];
+  const canFiles = !!(navigator.canShare && (e.storia || e.video || e.immagine));
+  if (!canFiles) return shareLink(e);
+  let file;
+  try {
+    const src = e.storia || e.video || e.immagine;
+    if (!shareFiles[src]) toast("Preparo la locandina…");
+    file = await loadShareFile(e);
+  } catch { return shareLink(e); }
+  if (!navigator.canShare({ files: [file] })) return shareLink(e);
+  try {
+    await navigator.share({ files: [file] });
+  } catch (err) {
+    // il telefono a volte chiede un nuovo tocco dopo il download: il file è pronto, basta ripremere
+    if (err && err.name === "NotAllowedError") toast("Locandina pronta: tocca di nuovo Condividi");
+  }
+}
 
 /* --- intro: il logo si disegna, compaiono le date, sale la marea; poi la copertina si alza --- */
 const cover = document.getElementById("cover");
