@@ -89,7 +89,13 @@
   .topbar > * { pointer-events: auto; }
   .brand { display: flex; align-items: center; gap: 8px; }
   .brand img { width: 34px; height: auto; filter: var(--logo-filter, brightness(0)); opacity: .82; }
-  .brand span { font-family: var(--serif); font-size: 19px; letter-spacing: -.04em; }
+  .brand span {
+    font-family: var(--serif); font-size: 18px; letter-spacing: -.02em; white-space: nowrap;
+    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    transition: text-decoration-color .2s;
+  }
+  .brand:hover span { text-decoration-color: currentColor; }
   .dates { display: flex; gap: 0; width: 100%; margin-left: -8px; }
   .dates button {
     position: relative;
@@ -438,9 +444,9 @@
 
 <main class="app" id="app">
   <header class="topbar">
-    <a class="brand" href="https://sciabaka.com" aria-label="Sciabaka, vai al sito">
+    <a class="brand" href="https://sciabaka.com/?restaurant=sciabaka&amp;locale=it#our-menus">
       <img src="https://sciabaka.com/api/v1/template-assets/524e0f7e-a3ea-4781-85cf-b150f98d890e/assets/sciabaka-fish.webp" alt="" onerror="this.remove()">
-      <span>sciabaka</span>
+      <span>Il nostro menù</span>
     </a>
     <button class="book-any" id="bookAny" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
