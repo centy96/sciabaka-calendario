@@ -335,24 +335,26 @@
   @keyframes tide { to { transform: none; } }
 
   /* ---------- Modulo di prenotazione ---------- */
+  /* scheda centrata nella parte di schermo visibile (anche con la tastiera aperta) */
   .book {
-    position: fixed; inset: auto 0 0 0;
-    width: 100%; max-width: 480px; max-height: 92dvh;
-    margin: 0 auto;
-    border: 0; border-radius: 16px 16px 0 0;
+    position: fixed; inset: auto;
+    top: calc(var(--vv-top, 0px) + var(--vv-h, 100dvh) / 2);
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, 100vw - 24px);
+    max-width: none;
+    max-height: calc(var(--vv-h, 100dvh) - 24px);
+    margin: 0;
+    border: 0; border-radius: 16px;
     background: var(--paper); color: var(--ink);
-    padding: 26px 22px calc(22px + env(safe-area-inset-bottom));
-    box-shadow: 0 24px 80px rgb(23 62 74 / 18%);
+    padding: 24px 20px 20px;
+    box-shadow: 0 24px 80px rgb(23 62 74 / 25%);
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
-  .book[open] { animation: sheet-up .5s cubic-bezier(.22, 1, .36, 1); }
-  .book::backdrop { background: rgb(23 62 74 / 45%); }
-  @keyframes sheet-up { from { transform: translateY(100%); } }
-  @media (min-width: 560px) {
-    .book { inset: 0; margin: auto; height: fit-content; border-radius: 16px; }
-    .book[open] { animation: fade-up .35s cubic-bezier(.22, 1, .36, 1); }
-    @keyframes fade-up { from { opacity: 0; transform: translateY(16px); } }
-  }
+  .book[open] { animation: pop .3s cubic-bezier(.22, 1, .36, 1); }
+  .book::backdrop { background: rgb(23 62 74 / 50%); }
+  @keyframes pop { from { opacity: 0; scale: .96; } }
   .book-head { position: relative; padding-right: 44px; margin-bottom: 26px; }
   .book-head .eyebrow { color: var(--muted); margin-bottom: 6px; }
   .book-head h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.1; letter-spacing: -.035em; }
@@ -714,8 +716,20 @@ function openBooking(i) {
   bookForm.nome.removeAttribute("aria-invalid");
   setPersone(persone);
   book.showModal();
-  if (!bookForm.nome.value) bookForm.nome.focus();
+  if (!bookForm.nome.value && matchMedia("(hover: hover) and (pointer: fine)").matches) bookForm.nome.focus();
 }
+
+const vv = window.visualViewport;
+function syncViewport() {
+  if (!vv) return;
+  document.documentElement.style.setProperty("--vv-h", vv.height + "px");
+  document.documentElement.style.setProperty("--vv-top", vv.offsetTop + "px");
+}
+if (vv) { vv.addEventListener("resize", syncViewport); vv.addEventListener("scroll", syncViewport); syncViewport(); }
+bookForm.addEventListener("focusin", ev => {
+  if (!ev.target.matches("input, textarea")) return;
+  setTimeout(() => ev.target.scrollIntoView({ block: "center", behavior: "smooth" }), 350); // dopo l'apertura della tastiera
+});
 
 bookForm.addEventListener("click", ev => {
   const step = ev.target.closest("[data-step]");
