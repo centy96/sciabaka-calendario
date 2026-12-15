@@ -159,7 +159,11 @@
       linear-gradient(to top, rgb(8 24 32 / 92%), rgb(8 24 32 / 72%) 34%, rgb(8 24 32 / 30%) 52%, transparent 70%);
     transition: opacity .35s ease;
   }
-  .slide.has-media .sea-waves { z-index: 1; opacity: .55; transition: opacity .35s ease; }
+  /* onde del sito sopra foto e video: i tre azzurri, in trasparenza */
+  .slide.has-media .sea-waves { z-index: 1; height: 86px; transition: opacity .35s ease; }
+  .slide.has-media .sea-waves .w1 { fill: var(--wave-1); opacity: .55; }
+  .slide.has-media .sea-waves .w2 { fill: var(--wave-2); opacity: .65; }
+  .slide.has-media .sea-waves .w3 { fill: var(--wave-3); opacity: .8; }
   .slide.has-media .foot { text-shadow: 0 1px 12px rgb(0 0 0 / 35%); }
   .slide.has-media .act.primary .ico { color: var(--ink); }
 
