@@ -58,7 +58,15 @@
     color: var(--fg, var(--ink));
   }
   @media (min-width: 560px) {
-    .app { height: min(100dvh - 48px, 900px); top: 50%; transform: translateY(-50%); border-radius: 16px; box-shadow: 0 24px 80px rgb(23 62 74 / 18%); }
+    /* scena sempre in 9:16, come le storie e le locandine */
+    .app {
+      --stage-h: min(100dvh - 48px, 960px);
+      height: var(--stage-h);
+      width: calc(var(--stage-h) * 9 / 16);
+      max-width: none;
+      top: 50%; transform: translateY(-50%);
+      border-radius: 16px; box-shadow: 0 24px 80px rgb(23 62 74 / 18%);
+    }
   }
 
   /* ---------- Testata: logo e date, come l'header del sito ---------- */
