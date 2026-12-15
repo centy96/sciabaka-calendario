@@ -124,26 +124,26 @@
     user-select: none;
   }
 
-  /* video dell'evento: riempie tutta la scena, testi e bottoni in sovraimpressione */
-  .slide.has-video > .media {
+  /* video o locandina dell'evento: riempie tutta la scena, testi e bottoni in sovraimpressione */
+  .slide.has-media > .media {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
     object-fit: cover;
     background: var(--bg);
   }
   /* velature scure in alto e in basso per leggere testata, testi e bottoni */
-  .slide.has-video::after {
+  .slide.has-media::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
     background:
       linear-gradient(to bottom, rgb(8 24 32 / 55%), transparent 20%),
       linear-gradient(to top, rgb(8 24 32 / 92%), rgb(8 24 32 / 72%) 34%, rgb(8 24 32 / 30%) 52%, transparent 70%);
     transition: opacity .35s ease;
   }
-  .slide.has-video .sea-waves { display: none; }
-  .slide.has-video .foot { text-shadow: 0 1px 12px rgb(0 0 0 / 35%); }
-  .slide.has-video .act.primary .ico { color: var(--ink); }
+  .slide.has-media .sea-waves { display: none; }
+  .slide.has-media .foot { text-shadow: 0 1px 12px rgb(0 0 0 / 35%); }
+  .slide.has-media .act.primary .ico { color: var(--ink); }
 
-  /* modalità schermo intero: via l'interfaccia, si vede tutto il video */
+  /* modalità schermo intero: via l'interfaccia, si vede tutto il video o la locandina */
   .topbar, .hint, .foot { transition: opacity .35s ease; }
   .app.clean .topbar, .app.clean .hint,
   .app.clean .slide.is-active .foot,
@@ -481,7 +481,7 @@
 const LOCALE = {
   nome: "Sciabaka",
   whatsapp: "390000000000",           // numero WhatsApp per le prenotazioni: prefisso 39 + numero, solo cifre
-  indirizzo: "Via Esempio 1, Città",
+  indirizzo: "Porto delle Grazie, Roccella Ionica",
 };
 
 /* Temi: tutti nei colori di sciabaka.com */
@@ -491,6 +491,7 @@ const TEMI = {
   schiuma: { bg: "#c5dcdb", fg: "#173e4a", accent: "#f6f3eb", wave: "#447e91" },
   onda:    { bg: "#447e91", fg: "#f6f3eb", accent: "#89b4bf", wave: "#173e4a" },
   notte:   { bg: "#173e4a", fg: "#f6f3eb", accent: "#246579", wave: "#89b4bf" },
+  aperitivo: { bg: "#f1e7d4", fg: "#f6f3eb", accent: "#c5dcdb", wave: "#89b4bf" }, // crema della locandina del 20
   menu:    { bg: "#425d81", fg: "#f6f3eb", accent: "#89b4bf", wave: "#89b4bf" }, // blu del video del menù
   locandina: { bg: "#fefaf5", fg: "#f6f3eb", accent: "#c5dcdb", wave: "#89b4bf" }, // stesso crema dei video/locandine
 };
@@ -527,9 +528,11 @@ const EVENTI = [
     descrizione: "Una cena lunga, tutti a tavola, mentre il cantastorie racconta storie d'inverno tra una portata e l'altra.",
   },
   {
-    giorno: 20, ora: "18:00", tema: "mare", art: "cocktail",
+    giorno: 20, ora: "18:00", tema: "aperitivo", art: "cocktail",
+    immagine: "assets/aperitivo-20.webp", // locandina al posto di numero e disegno
+    allinea: "left",                       // lato da tenere se lo schermo è più stretto: left, center, right
     titolo: "Aperitivo con dj set",
-    descrizione: "Il tramonto sull'acqua, cocktail, tapas di mare e musica fino a sera.",
+    descrizione: "Il dj set di Elaay al Porto delle Grazie: cocktail, tapas di mare e musica mentre sull'acqua scende la sera.",
   },
   {
     giorno: 24, ora: "12:00", tema: "locandina", art: "tazza",
@@ -583,14 +586,17 @@ const app = document.getElementById("app");
 EVENTI.forEach((e, i) => {
   const t = TEMI[e.tema];
   const s = document.createElement("section");
-  s.className = e.video ? "slide has-video" : "slide";
+  const media = e.video || e.immagine;
+  s.className = media ? "slide has-media" : "slide";
   s.id = "giorno-" + e.giorno;
   s.dataset.i = i;
   s.setAttribute("aria-label", `${e.titolo}, ${wd(e.giorno)} ${e.giorno} dicembre`);
   for (const k of ["bg", "fg", "accent", "wave"]) s.style.setProperty("--" + k, t[k]);
   s.innerHTML = `
-    ${e.video ? `
-    <video class="media" src="${e.video}" muted loop playsinline preload="auto" aria-hidden="true"></video>
+    ${media ? `
+    ${e.video
+      ? `<video class="media" src="${e.video}" muted loop playsinline preload="auto" aria-hidden="true" style="object-position:${e.allinea || "center"}"></video>`
+      : `<img class="media" src="${e.immagine}" alt="" decoding="async" style="object-position:${e.allinea || "center"}">`}
     <div></div><div></div>` : `
     <div class="head" aria-hidden="true">
       <p class="eyebrow">${wd(e.giorno)}</p>
@@ -607,7 +613,7 @@ EVENTI.forEach((e, i) => {
         <button class="act primary" data-book="${i}"><span class="ico">${icons.book}</span>Prenota</button>
         <button class="act" data-share="${i}"><span class="ico">${icons.share}</span>Condividi</button>
         <button class="act" data-ics="${i}"><span class="ico">${icons.cal}</span>Salva</button>
-        ${e.video ? `<button class="act" data-clean aria-label="Guarda il video a schermo intero"><span class="ico">${icons.zoom}</span>Guarda</button>` : ""}
+        ${media ? `<button class="act" data-clean aria-label="Guarda la locandina a schermo intero"><span class="ico">${icons.zoom}</span>Guarda</button>` : ""}
       </div>
     </div>
     ${WAVES}`;
