@@ -173,26 +173,6 @@
   .slide.has-media .foot { text-shadow: 0 1px 12px rgb(0 0 0 / 35%); }
   .slide.has-media .act.primary .ico { color: var(--ink); }
 
-  /* modalità schermo intero: via l'interfaccia, si vede tutto il video o la locandina */
-  .topbar, .hint, .foot { transition: opacity .35s ease; }
-  .app.clean .topbar, .app.clean .hint,
-  .app.clean .slide.is-active .foot,
-  .app.clean .slide.is-active::after,
-  .app.clean .slide.is-active .sea-waves { opacity: 0; pointer-events: none; }
-  .app.clean .slide.is-active > .media { object-fit: contain; cursor: pointer; }
-  .exit-clean {
-    position: absolute; z-index: 6;
-    top: calc(12px + env(safe-area-inset-top)); right: 12px;
-    width: 42px; height: 42px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: rgb(8 24 32 / 45%); color: #f6f3eb;
-    backdrop-filter: blur(6px);
-    opacity: 0; pointer-events: none;
-    transition: opacity .35s ease;
-  }
-  .exit-clean svg { width: 20px; height: 20px; }
-  .app.clean .exit-clean { opacity: 1; pointer-events: auto; }
-
   .art {
     justify-self: end;
     align-self: center;
@@ -462,9 +442,6 @@
     Scorri verso l'alto
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <button class="exit-clean" id="exitClean" aria-label="Esci dallo schermo intero">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
-  </button>
 
   <div class="cover" id="cover" role="button" tabindex="0" aria-label="Sciabaka, Natale sul molo: le serate di dicembre. Tocca per entrare">
     <div class="snow" id="snow" aria-hidden="true"></div>
@@ -650,7 +627,6 @@ const WAVES = `<svg class="sea-waves" viewBox="0 0 1440 260" preserveAspectRatio
 const icons = {
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
-  zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
 };
 
 const feed = document.getElementById("feed");
@@ -688,7 +664,6 @@ EVENTI.forEach((e, i) => {
       <div class="actions">
         <button class="act primary" data-book="${i}"><span class="ico">${icons.book}</span>Prenota</button>
         <button class="act" data-share="${i}"><span class="ico">${icons.share}</span>Condividi</button>
-        ${media ? `<button class="act" data-clean aria-label="Guarda la locandina a schermo intero"><span class="ico">${icons.zoom}</span>Guarda</button>` : ""}
       </div>
     </div>
     ${WAVES}`;
@@ -706,7 +681,6 @@ const dateBtns = [...datesNav.children];
 let current = 0;
 
 function setActive(i) {
-  if (i !== current) exitClean();
   current = i;
   const t = TEMI[EVENTI[i].tema];
   slides.forEach((s, j) => s.classList.toggle("is-active", j === i));
@@ -737,7 +711,6 @@ setActive(0);
 
 document.addEventListener("keydown", ev => {
   if (book.open) return;
-  if (app.classList.contains("clean")) { if (ev.key === "Escape") exitClean(); return; }
   if (!introDone) {
     if (["ArrowDown","PageDown"," ","Enter"].includes(ev.key)) { ev.preventDefault(); finishIntro(); }
     return;
@@ -879,22 +852,7 @@ bookForm.addEventListener("submit", ev => {
   toast("Ora premi invia su WhatsApp");
 });
 
-/* --- schermo intero: nasconde l'interfaccia e mostra tutto il video --- */
-function enterClean() {
-  app.classList.add("clean");
-  if (app.requestFullscreen && !document.fullscreenElement) app.requestFullscreen().catch(() => {});
-}
-function exitClean() {
-  if (!app.classList.contains("clean")) return;
-  app.classList.remove("clean");
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-}
-document.getElementById("exitClean").addEventListener("click", exitClean);
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) exitClean(); });
-
 feed.addEventListener("click", async ev => {
-  if (app.classList.contains("clean")) { exitClean(); return; } // tocco sul video: torna all'interfaccia
-  if (ev.target.closest("[data-clean]")) { enterClean(); return; }
   const bk = ev.target.closest("[data-book]");
   if (bk) { openBooking(+bk.dataset.book); return; }
   const sh = ev.target.closest("[data-share]");
