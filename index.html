@@ -538,6 +538,7 @@ const TEMI = {
   aperitivo: { bg: "#f1e8d8", fg: "#f6f3eb", accent: "#c5dcdb", wave: "#89b4bf" }, // crema della locandina del 27
   menu:    { bg: "#47607c", fg: "#f6f3eb", accent: "#89b4bf", wave: "#89b4bf" }, // blu del video del menù
   disco:     { bg: "#f4e4cc", fg: "#f6f3eb", accent: "#c5dcdb", wave: "#89b4bf" }, // crema della locandina del 26
+  karaoke:   { bg: "#fbf6ed", fg: "#f6f3eb", accent: "#c5dcdb", wave: "#89b4bf" }, // crema della locandina del 22
   locandina: { bg: "#fefaf5", fg: "#f6f3eb", accent: "#c5dcdb", wave: "#89b4bf" }, // stesso crema dei video/locandine
 };
 
@@ -567,6 +568,14 @@ const ART = {
 };
 
 const EVENTI = [
+  {
+    giorno: 22, ora: "20:30", tema: "karaoke", art: "microfono",
+    video: "assets/karaoke-22.mp4",                 // locandina animata "Sing your heart out"
+    storia: "assets/storie/sciabaka-22-karaoke.mp4", // versione da 9 secondi per le storie Instagram
+    allinea: "20%",                                  // sugli schermi stretti tiene intere data e nome a sinistra
+    titolo: "Cena e karaoke",
+    descrizione: "Martedì sera si cena sul molo e poi si prende il microfono: karaoke con Frank Giordano fino a tardi.",
+  },
   {
     giorno: 24, ora: "12:00", tema: "locandina", art: "tazza",
     video: "assets/brunch-24.mp4",      // locandina animata al posto di numero e disegno
