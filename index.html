@@ -443,7 +443,7 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <div class="cover" id="cover" role="button" tabindex="0" aria-label="Sciabaka, Feste sul molo: le serate delle feste. Tocca per entrare">
+  <div class="cover" id="cover" role="button" tabindex="0" aria-label="Sciabaka, Feste sul molo. Tocca per entrare">
     <div class="snow" id="snow" aria-hidden="true"></div>
     <svg class="garland" viewBox="0 0 380 110" aria-hidden="true">
       <defs><filter id="bulbGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs>
@@ -565,8 +565,8 @@ const ART = {
           <g class="float"><path d="M120 34 v-16 M100 38 l-8 -12 M140 38 l8 -12"/><circle cx="62" cy="30" r="2.5"/><circle cx="182" cy="26" r="2.5"/><path d="M196 66 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 z"/></g>`,
 };
 
-/* data: anno-mese-giorno; in ordine dalla prima serata all'ultima */
-const EVENTI = [
+/* data: anno-mese-giorno. Le serate passate spariscono da sole alle 6 del mattino dopo */
+const SERATE = [
   {
     data: "2026-12-31", ora: "20:30", tema: "menu", art: "calici",
     video: "assets/cenone-31-pallina.mp4",      // il menù del cenone
@@ -585,16 +585,31 @@ const EVENTI = [
 
 const GIORNI = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
 const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
-for (const e of EVENTI) {
+for (const e of SERATE) {
   const [a, m, g] = e.data.split("-").map(Number);
   e.giorno = g;
   e.mese = MESI[m - 1];
   e.sett = GIORNI[new Date(a, m - 1, g).getDay()];
   e.quando = `${e.sett} ${g} ${e.mese}`; // es. "giovedì 31 dicembre"
+  e.fine = new Date(a, m - 1, g + 1, 6);  // alle 6, così resta visibile per tutta la notte
 }
-/* se le serate cadono in mesi diversi, accanto al giorno si scrive anche il mese */
-const piuMesi = new Set(EVENTI.map(e => e.mese)).size > 1;
-const etichetta = e => piuMesi ? `${e.giorno} ${e.mese.slice(0, 3)}` : String(e.giorno);
+const passata = e => e.fine <= new Date();
+const EVENTI = SERATE.filter(e => !passata(e)).sort((x, y) => x.fine - y.fine);
+
+/* finite le serate, il sito mostra questa scheda con la sola prenotazione */
+const senzaSerate = EVENTI.length === 0;
+if (senzaSerate) EVENTI.push({
+  tema: "mare", art: "calici", libero: true,
+  quando: "Porto delle Grazie",
+  titolo: "Nuove serate in arrivo",
+  descrizione: "Stiamo preparando i prossimi appuntamenti. Intanto puoi prenotare un tavolo per pranzo, aperitivo o cena.",
+});
+
+/* se la pagina resta aperta sul telefono, al ritorno si toglie la serata nel frattempo passata */
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !senzaSerate && EVENTI.some(passata)) location.reload();
+});
+const etichetta = e => `${e.giorno} ${e.mese.slice(0, 3)}`; // es. "31 dic"
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const isLight = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8 & 255) * 587) + (n & 255) * 114) / 1000 > 150; };
 
@@ -619,12 +634,14 @@ EVENTI.forEach((e, i) => {
   const s = document.createElement("section");
   const media = e.video || e.immagine;
   s.className = media ? "slide has-media" : "slide";
-  s.id = "giorno-" + e.giorno;
+  s.id = e.libero ? "prossimamente" : "giorno-" + e.giorno;
   s.dataset.i = i;
   s.setAttribute("aria-label", `${e.titolo}, ${e.quando}`);
   for (const k of ["bg", "fg", "accent", "wave"]) s.style.setProperty("--" + k, t[k]);
   s.innerHTML = `
-    ${media ? `
+    ${e.libero ? `<div></div>
+    <svg class="art" viewBox="0 0 240 220" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ART[e.art]}</svg>`
+    : media ? `
     ${e.video
       ? `<video class="media" src="${e.video}" muted loop playsinline preload="auto" aria-hidden="true" style="object-position:${e.allinea || "center"}"></video>`
       : `<img class="media" src="${e.immagine}" alt="" decoding="async" style="object-position:${e.allinea || "center"}">`}
@@ -636,17 +653,18 @@ EVENTI.forEach((e, i) => {
     <svg class="art" viewBox="0 0 240 220" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ART[e.art]}</svg>`}
     <div class="foot">
       <div class="info">
-        <p class="eyebrow">${e.quando}, ore ${e.ora}</p>
+        <p class="eyebrow">${e.quando}${e.libero ? "" : `, ore ${e.ora}`}</p>
         <h2>${e.titolo}</h2>
         <p class="desc">${e.descrizione}</p>
       </div>
       <div class="actions">
-        <button class="act primary" data-book="${i}"><span class="ico">${icons.book}</span>Prenota</button>
-        <button class="act" data-share="${i}"><span class="ico">${icons.share}</span>Condividi</button>
+        <button class="act primary" data-book="${e.libero ? "libera" : i}"><span class="ico">${icons.book}</span>Prenota</button>
+        ${e.libero ? "" : `<button class="act" data-share="${i}"><span class="ico">${icons.share}</span>Condividi</button>`}
       </div>
     </div>
     ${WAVES}`;
   feed.appendChild(s);
+  if (e.libero) return;
 
   const b = document.createElement("button");
   b.textContent = etichetta(e);
@@ -687,6 +705,7 @@ const io = new IntersectionObserver(entries => {
 }, { root: feed, threshold: 0.6 });
 slides.forEach(s => io.observe(s));
 setActive(0);
+if (slides.length === 1) document.getElementById("hint").classList.add("gone"); // niente da scorrere
 
 document.addEventListener("keydown", ev => {
   if (book.open) return;
@@ -833,7 +852,7 @@ bookForm.addEventListener("submit", ev => {
 
 feed.addEventListener("click", async ev => {
   const bk = ev.target.closest("[data-book]");
-  if (bk) { openBooking(+bk.dataset.book); return; }
+  if (bk) { openBooking(bk.dataset.book === "libera" ? null : +bk.dataset.book); return; }
   const sh = ev.target.closest("[data-share]");
   if (sh) shareEvent(+sh.dataset.share);
 });
@@ -907,7 +926,8 @@ function runIntro() {
 
   hangLights();
   letItSnow();
-  document.getElementById("coverDates").innerHTML =
+  if (senzaSerate) document.querySelector(".cover-kicker").textContent = "Nuove serate in arrivo";
+  else document.getElementById("coverDates").innerHTML =
     EVENTI.map((e, i) => `<li style="--i:${i}">${etichetta(e)}</li>`).join("");
   requestAnimationFrame(() => cover.classList.add("play"));
   liftTimer = setTimeout(finishIntro, 5200);
