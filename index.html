@@ -67,6 +67,8 @@
       top: 50%; transform: translateY(-50%);
       border-radius: 16px; box-shadow: 0 24px 80px rgb(23 62 74 / 18%);
     }
+    /* titolo in proporzione alla scena: su una riga non copre data e nome della locandina */
+    .app .info h2 { font-size: clamp(28px, 6.6cqw, 38px); }
   }
 
   /* ---------- Testata: logo e date, come l'header del sito ---------- */
@@ -575,7 +577,9 @@ const SERATE = [
   },
   {
     data: "2027-01-03", ora: "20:30", tema: "karaoke", art: "microfono",
-    immagine: "assets/karaoke-3-gennaio.jpg",   // locandina "Sing Your Heart Out", usata anche per le storie
+    video: "assets/karaoke-3-gennaio.mp4",      // locandina animata "Sing Your Heart Out"
+    fermo: "assets/karaoke-3-gennaio.jpg",      // si vede mentre il video carica o se il telefono non lo fa partire
+    storia: "assets/storie/sciabaka-3-gennaio.mp4", // versione da 9 secondi per le storie Instagram
     allinea: "25%",                             // sugli schermi stretti tiene intere data e nome a sinistra
     titolo: "Sing Your Heart Out",
     descrizione: "Domenica sera si cena sul molo e poi si prende il microfono: karaoke con Giordan Frank fino a tardi.",
@@ -643,7 +647,7 @@ EVENTI.forEach((e, i) => {
     <svg class="art" viewBox="0 0 240 220" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ART[e.art]}</svg>`
     : media ? `
     ${e.video
-      ? `<video class="media" src="${e.video}" muted loop playsinline preload="auto" aria-hidden="true" style="object-position:${e.allinea || "center"}"></video>`
+      ? `<video class="media" src="${e.video}"${e.fermo ? ` poster="${e.fermo}"` : ""} muted loop playsinline preload="auto" aria-hidden="true" style="object-position:${e.allinea || "center"}"></video>`
       : `<img class="media" src="${e.immagine}" alt="" decoding="async" style="object-position:${e.allinea || "center"}">`}
     <div></div><div></div>` : `
     <div class="head" aria-hidden="true">
@@ -921,7 +925,7 @@ function skipIntro() {
 
 function runIntro() {
   const target = slides.findIndex(s => "#" + s.id === location.hash);
-  if (target > -1) { skipIntro(); slides[target].scrollIntoView(); return; }
+  if (target > -1) { skipIntro(); slides[target].scrollIntoView(); setActive(target); return; }
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { skipIntro(); return; }
 
   hangLights();
