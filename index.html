@@ -89,15 +89,10 @@
   .book-any svg { width: 16px; height: 16px; }
   .book-any:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
   .topbar > * { pointer-events: auto; }
-  .brand { display: flex; align-items: center; gap: 8px; }
-  .brand img { width: 34px; height: auto; filter: var(--logo-filter, brightness(0)); opacity: .82; }
-  .brand span {
-    font-family: var(--serif); font-size: 18px; letter-spacing: -.02em; white-space: nowrap;
-    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
-    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-    transition: text-decoration-color .2s;
-  }
-  .brand:hover span { text-decoration-color: currentColor; }
+  .brand { display: flex; align-items: center; min-height: 44px; padding-right: 12px; }
+  .brand img { width: 48px; height: auto; filter: var(--logo-filter, brightness(0)); opacity: .82; }
+  .brand span { font-family: var(--serif); font-size: 18px; letter-spacing: -.02em; }
+  .brand:hover img { opacity: 1; }
   .dates { display: flex; gap: 0; width: 100%; margin-left: -8px; }
   .dates button {
     position: relative;
@@ -426,9 +421,8 @@
 
 <main class="app" id="app">
   <header class="topbar">
-    <a class="brand" href="https://sciabaka.com/?restaurant=sciabaka&amp;locale=it#our-menus">
-      <img src="https://sciabaka.com/api/v1/template-assets/524e0f7e-a3ea-4781-85cf-b150f98d890e/assets/sciabaka-fish.webp" alt="" onerror="this.remove()">
-      <span>Il nostro menù</span>
+    <a class="brand" href="https://sciabaka.com/home" aria-label="Sciabaka, vai al sito">
+      <img src="https://sciabaka.com/api/v1/template-assets/524e0f7e-a3ea-4781-85cf-b150f98d890e/assets/sciabaka-fish.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'Sciabaka'}))">
     </a>
     <button class="book-any" id="bookAny" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
@@ -521,6 +515,7 @@ const LOCALE = {
   nome: "Sciabaka",
   whatsapp: "393272754436",           // numero WhatsApp per le prenotazioni: prefisso 39 + numero, solo cifre
   indirizzo: "Porto delle Grazie, Roccella Ionica",
+  menu: "https://sciabaka.com/?restaurant=sciabaka&locale=it#our-menus", // scelta fra colazione, ristorante e aperitivo
 };
 
 /* Orari prenotabili dal bottone "Prenota un tavolo" (da sciabaka.com), ogni 30 minuti */
@@ -579,7 +574,6 @@ const SERATE = [
     data: "2027-01-03", ora: "20:30", tema: "karaoke", art: "microfono",
     video: "assets/karaoke-3-gennaio.mp4",      // locandina animata "Sing Your Heart Out"
     fermo: "assets/karaoke-3-gennaio.jpg",      // si vede mentre il video carica o se il telefono non lo fa partire
-    storia: "assets/storie/sciabaka-3-gennaio.mp4", // versione da 9 secondi per le storie Instagram
     allinea: "25%",                             // sugli schermi stretti tiene intere data e nome a sinistra
     titolo: "Sing Your Heart Out",
     descrizione: "Domenica sera si cena sul molo e poi si prende il microfono: karaoke con Giordan Frank fino a tardi.",
@@ -624,7 +618,7 @@ const WAVES = `<svg class="sea-waves" viewBox="0 0 1440 260" preserveAspectRatio
 
 const icons = {
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>',
-  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>',
 };
 
 const feed = document.getElementById("feed");
@@ -663,7 +657,7 @@ EVENTI.forEach((e, i) => {
       </div>
       <div class="actions">
         <button class="act primary" data-book="${e.libero ? "libera" : i}"><span class="ico">${icons.book}</span>Prenota</button>
-        ${e.libero ? "" : `<button class="act" data-share="${i}"><span class="ico">${icons.share}</span>Condividi</button>`}
+        <a class="act" href="${LOCALE.menu}"><span class="ico">${icons.menu}</span>Menù</a>
       </div>
     </div>
     ${WAVES}`;
@@ -721,7 +715,7 @@ document.addEventListener("keydown", ev => {
   if (["ArrowUp","PageUp"].includes(ev.key)) { ev.preventDefault(); goTo(current - 1); }
 });
 
-/* --- condividi / salva in calendario --- */
+/* --- avvisi --- */
 const toastEl = document.getElementById("toast");
 function toast(msg) {
   toastEl.textContent = msg;
@@ -854,55 +848,10 @@ bookForm.addEventListener("submit", ev => {
   toast("Ora premi invia su WhatsApp");
 });
 
-feed.addEventListener("click", async ev => {
+feed.addEventListener("click", ev => {
   const bk = ev.target.closest("[data-book]");
-  if (bk) { openBooking(bk.dataset.book === "libera" ? null : +bk.dataset.book); return; }
-  const sh = ev.target.closest("[data-share]");
-  if (sh) shareEvent(+sh.dataset.share);
+  if (bk) openBooking(bk.dataset.book === "libera" ? null : +bk.dataset.book);
 });
-
-/* --- Condividi: passa la locandina (video) al menu di condivisione del telefono,
-       da lì si sceglie Instagram e poi "Storia". Senza locandina, o dal computer, si condivide il link. --- */
-const shareFiles = {}; // file già scaricati, pronti per un secondo tocco
-async function loadShareFile(e) {
-  const src = e.storia || e.video || e.immagine;
-  if (!src) return null;
-  if (shareFiles[src]) return shareFiles[src];
-  const res = await fetch(src);
-  if (!res.ok) throw new Error("download");
-  const blob = await res.blob();
-  const ext = src.split(".").pop();
-  const file = new File([blob], `sciabaka-${e.giorno}-${e.mese}.${ext}`, { type: blob.type || (ext === "mp4" ? "video/mp4" : "image/" + ext.replace("jpg", "jpeg")) });
-  return (shareFiles[src] = file);
-}
-async function shareLink(e) {
-  const url = location.href.split("#")[0] + "#giorno-" + e.giorno;
-  const text = `${e.titolo}, ${e.quando} alle ${e.ora} da ${LOCALE.nome}`;
-  if (navigator.share) {
-    try { await navigator.share({ title: e.titolo, text, url }); } catch {}
-  } else {
-    try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("Link copiato"); }
-    catch { toast("Copia non riuscita: tieni premuto sul link"); }
-  }
-}
-async function shareEvent(i) {
-  const e = EVENTI[i];
-  const canFiles = !!(navigator.canShare && (e.storia || e.video || e.immagine));
-  if (!canFiles) return shareLink(e);
-  let file;
-  try {
-    const src = e.storia || e.video || e.immagine;
-    if (!shareFiles[src]) toast("Preparo la locandina…");
-    file = await loadShareFile(e);
-  } catch { return shareLink(e); }
-  if (!navigator.canShare({ files: [file] })) return shareLink(e);
-  try {
-    await navigator.share({ files: [file] });
-  } catch (err) {
-    // il telefono a volte chiede un nuovo tocco dopo il download: il file è pronto, basta ripremere
-    if (err && err.name === "NotAllowedError") toast("Locandina pronta: tocca di nuovo Condividi");
-  }
-}
 
 /* --- intro: il logo si disegna, compaiono le date, sale la marea; poi la copertina si alza --- */
 const cover = document.getElementById("cover");
